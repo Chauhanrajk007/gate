@@ -15,6 +15,8 @@
   body {
     background-color: #fbfbfd;
     color: #1d1d1f;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
@@ -46,4 +48,16 @@
 
 .apple-glass {
   @apply backdrop-blur-xl bg-white/80 dark:bg-[#1c1c1e]/80;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

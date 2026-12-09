@@ -180,18 +180,18 @@ export default function SubjectView({
                         <button
                           key={sub._id}
                           onClick={() => onSelectSubtopic(sub._id)}
-                          className="w-full px-5 py-3.5 pl-12 flex items-center justify-between gap-4 text-left hover:bg-blue-500/[0.04] dark:hover:bg-blue-500/[0.06] transition cursor-pointer group"
+                          className="w-full px-4 sm:px-5 py-3.5 sm:pl-12 flex items-center justify-between gap-3 sm:gap-4 text-left hover:bg-blue-500/[0.04] dark:hover:bg-blue-500/[0.06] transition cursor-pointer group"
                         >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start sm:items-center gap-2">
                               {isDone ? (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5 sm:mt-0" />
                               ) : sub.progress?.notesRead ? (
-                                <FileText className="w-4 h-4 text-blue-500 shrink-0" />
+                                <FileText className="w-4 h-4 text-blue-500 shrink-0 mt-0.5 sm:mt-0" />
                               ) : (
-                                <Circle className="w-4 h-4 text-neutral-300 dark:text-neutral-600 shrink-0" />
+                                <Circle className="w-4 h-4 text-neutral-300 dark:text-neutral-600 shrink-0 mt-0.5 sm:mt-0" />
                               )}
-                              <span className="text-sm font-medium text-neutral-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition truncate">
+                              <span className="text-sm font-medium text-neutral-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition line-clamp-2 sm:truncate">
                                 {sub.name}
                               </span>
                             </div>

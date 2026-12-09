@@ -83,7 +83,7 @@ export default function YearWiseView({ subjects, onBackHome, onProgressUpdate })
           <select
             value={selectedSubjectId}
             onChange={(e) => setSelectedSubjectId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1c1c1e] text-xs font-medium text-neutral-700 dark:text-neutral-200 focus:outline-none"
+            className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-white dark:bg-[#1c1c1e] text-xs font-medium text-neutral-700 dark:text-neutral-200 focus:outline-none"
           >
             <option value="">All Subjects</option>
             {subjects.map((s) => (

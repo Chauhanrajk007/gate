@@ -139,11 +139,11 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
           </h1>
 
           {/* Study Notes vs Practice PYQs segmented control */}
-          <div className="inline-flex rounded-xl bg-neutral-100 dark:bg-white/[0.07] p-1">
+          <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto rounded-xl bg-neutral-100 dark:bg-white/[0.07] p-1">
             <button
               type="button"
               onClick={() => setMode('study')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+              className={`px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                 mode === 'study'
                   ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
                   : 'text-neutral-500 dark:text-neutral-400'
@@ -154,7 +154,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
             <button
               type="button"
               onClick={() => setMode('practice')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+              className={`px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
                 mode === 'practice'
                   ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
                   : 'text-neutral-500 dark:text-neutral-400'
@@ -189,19 +189,19 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
 
         {/* Optional Ask AI Drawer */}
         {aiOpen && (
-          <div className="apple-card p-5 space-y-3 border-blue-500/20 animate-fade-slide">
-            <form onSubmit={handleAskAI} className="flex gap-2">
+          <div className="apple-card p-4 sm:p-5 space-y-3 border-blue-500/20 animate-fade-slide">
+            <form onSubmit={handleAskAI} className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
                 placeholder={`Ask anything about ${subtopic?.name}...`}
-                className="flex-1 px-3.5 py-2 rounded-xl border border-black/[0.09] dark:border-white/[0.12] bg-neutral-50 dark:bg-neutral-900 text-sm text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                className="flex-1 px-3.5 py-2.5 sm:py-2 rounded-xl border border-black/[0.09] dark:border-white/[0.12] bg-neutral-50 dark:bg-neutral-900 text-sm text-neutral-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
               />
               <button
                 type="submit"
                 disabled={aiLoading}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 <span>Ask</span>

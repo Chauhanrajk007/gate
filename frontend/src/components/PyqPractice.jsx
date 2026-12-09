@@ -206,9 +206,9 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
 
   return (
     <div className="space-y-4">
-      {/* Question selector pills + Timer */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-1.5 flex-wrap">
+      {/* Question selector pills (horizontal scroll so 50+ questions stay compact on mobile) + Timer */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0">
           {questions.map((q, idx) => {
             const active = idx === currentIdx;
             const solved = q.userStatus?.lastIsCorrect;
@@ -217,7 +217,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
               <button
                 key={q._id}
                 onClick={() => setCurrentIdx(idx)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ${
+                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer flex items-center gap-1.5 ${
                   active
                     ? 'bg-neutral-900 text-white dark:bg-white dark:text-black'
                     : solved
@@ -234,14 +234,14 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
           })}
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+        <div className="shrink-0 flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
           <Clock className="w-3.5 h-3.5" />
           <span className="font-mono">{formatTime(secondsElapsed)}</span>
         </div>
       </div>
 
       {/* Single Question Card */}
-      <div className="apple-card p-6 sm:p-7 space-y-6 animate-fade-slide">
+      <div className="apple-card p-4 sm:p-7 space-y-5 sm:space-y-6 animate-fade-slide">
         {/* Metadata Header */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
