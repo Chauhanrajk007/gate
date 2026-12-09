@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const connectDB = require('./config/db');
 
 const authRoutes = require('./routes/authRoutes');
 const curriculumRoutes = require('./routes/curriculumRoutes');
@@ -21,6 +22,16 @@ app.use(cookieParser());
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'GATE PYQ Lab API' });
+});
+
+// Ensure MongoDB Atlas is connected on serverless invocations (cached across requests)
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.use('/api/auth', authRoutes);
