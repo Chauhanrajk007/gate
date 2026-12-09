@@ -4,10 +4,14 @@
   "private": true,
   "description": "GATE PYQ Lab - Minimal Apple-Inspired GATE CSE Learning Platform",
   "scripts": {
+    "dev": "concurrently -n API,WEB -c cyan,green \"npm run dev:backend\" \"npm run dev:frontend\"",
     "install:all": "cd backend && npm install && cd ../frontend && npm install",
     "seed": "cd backend && node src/seed/seedDatabase.js",
     "dev:backend": "cd backend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
     "build:frontend": "cd frontend && npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
