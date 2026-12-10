@@ -35,11 +35,12 @@ async function callAiText(prompt, { maxTokens = 1800, temperature = 0.25 } = {})
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'mistralai/mistral-large-4-1t-a52b',
+        model: 'minimaxai/minimax-m3.1-flash',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: maxTokens,
         temperature,
       }),
+      signal: AbortSignal.timeout(25000),
     });
 
     if (!res.ok) {

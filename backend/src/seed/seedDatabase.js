@@ -10,6 +10,7 @@ const Question = require('../models/Question');
 
 const syllabusData = require('./syllabusData');
 const dbmsNotesData = require('./dbmsNotesData');
+const allSubjectsNotesData = require('./allSubjectsNotesData');
 const dbmsQuestionsData = require('./dbmsQuestionsData');
 const allSubjectsQuestionsData = require('./allSubjectsQuestionsData');
 
@@ -67,9 +68,10 @@ async function seedDatabase() {
 
   console.log(`Seeded ${syllabusData.length} subjects and ${subtopicBySlug.size} subtopics.`);
 
-  // Seed DBMS LearningNotes
+  // Seed LearningNotes across all 56 subtopics (DBMS + all other 10 subjects)
+  const allNotes = { ...allSubjectsNotesData, ...dbmsNotesData };
   let notesCount = 0;
-  for (const [slug, notePayload] of Object.entries(dbmsNotesData)) {
+  for (const [slug, notePayload] of Object.entries(allNotes)) {
     const subtopic = subtopicBySlug.get(slug);
     if (!subtopic) continue;
 
@@ -85,7 +87,7 @@ async function seedDatabase() {
     );
     notesCount++;
   }
-  console.log(`Seeded ${notesCount} curated DBMS learning notes.`);
+  console.log(`Seeded ${notesCount} curated learning notes across all subjects.`);
 
   // Seed Questions across all subjects (DBMS + all other 10 subjects)
   const allQuestions = [...dbmsQuestionsData, ...allSubjectsQuestionsData];
