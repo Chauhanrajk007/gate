@@ -486,6 +486,123 @@ function consumeBareLatexCommand(str, start) {
   return null;
 }
 
+function isSafeUrl(url) {
+  return /^https?:\/\//i.test(url);
+}
+
+function isSafeImageSrc(src) {
+  return (
+    /^https?:\/\//i.test(src) ||
+    src.startsWith('/') ||
+    /^data:image\/(?:png|jpe?g|gif|webp|svg\+xml);base64,/i.test(src)
+  );
+}
+
+function isImageUrl(url) {
+  return /\.(?:png|jpe?g|gif|webp|svg)(?:[?#]|$)/i.test(url);
+}
+
+function trimBareUrlTrailingPunct(rawUrl) {
+  let url = rawUrl;
+  let trailing = '';
+  while (url.length > 0) {
+    const last = url[url.length - 1];
+    if ('.,;:!?\'"'.includes(last)) {
+      trailing = last + trailing;
+      url = url.slice(0, -1);
+    } else if (last === ')') {
+      const opens = (url.match(/\(/g) || []).length;
+      const closes = (url.match(/\)/g) || []).length;
+      if (closes > opens) {
+        trailing = last + trailing;
+        url = url.slice(0, -1);
+      } else {
+        break;
+      }
+    } else if (last === ']') {
+      const opens = (url.match(/\[/g) || []).length;
+      const closes = (url.match(/\]/g) || []).length;
+      if (closes > opens) {
+        trailing = last + trailing;
+        url = url.slice(0, -1);
+      } else {
+        break;
+      }
+    } else {
+      break;
+    }
+  }
+  return { url, trailing };
+}
+
+function readMarkdownLinkOrImage(str, start) {
+  const isImage = str[start] === '!' && str[start + 1] === '[';
+  const bracketStart = isImage ? start + 1 : start;
+  if (str[bracketStart] !== '[') return null;
+
+  let labelEnd = -1;
+  let bracketDepth = 0;
+  for (let i = bracketStart + 1; i < str.length; i++) {
+    if (str[i] === '\n') return null;
+    if (str[i] === '\\') {
+      i++;
+      continue;
+    }
+    if (str[i] === '[') bracketDepth++;
+    else if (str[i] === ']') {
+      if (bracketDepth === 0) {
+        labelEnd = i;
+        break;
+      }
+      bracketDepth--;
+    }
+  }
+  if (labelEnd === -1 || str[labelEnd + 1] !== '(') return null;
+
+  let urlEnd = -1;
+  let parenDepth = 0;
+  for (let i = labelEnd + 2; i < str.length; i++) {
+    if (str[i] === '\n') return null;
+    if (str[i] === '(') parenDepth++;
+    else if (str[i] === ')') {
+      if (parenDepth === 0) {
+        urlEnd = i;
+        break;
+      }
+      parenDepth--;
+    }
+  }
+  if (urlEnd === -1) return null;
+
+  const label = str.slice(bracketStart + 1, labelEnd);
+  const rawTarget = str.slice(labelEnd + 2, urlEnd).trim();
+  // Strip optional markdown title: (url "title")
+  const targetMatch = rawTarget.match(/^<([^>]+)>(?:\s+["'][^"']*["'])?$/) ||
+    rawTarget.match(/^(\S+)(?:\s+["'][^"']*["'])?$/);
+  const target = targetMatch ? targetMatch[1] : '';
+  if (!target) return null;
+
+  if (isImage) {
+    if (!isSafeImageSrc(target)) return null;
+    return { type: 'image', src: target, alt: label, end: urlEnd + 1 };
+  }
+  if (!isSafeUrl(target)) return null;
+  return { type: 'link', url: target, label: label || target, end: urlEnd + 1 };
+}
+
+function readHtmlImgTag(str, start) {
+  if (!/^<img\b/i.test(str.slice(start))) return null;
+  const endTag = str.indexOf('>', start);
+  if (endTag === -1) return null;
+  const tag = str.slice(start, endTag + 1);
+  const srcMatch = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+  const src = srcMatch ? (srcMatch[1] ?? srcMatch[2] ?? srcMatch[3] ?? '').trim() : '';
+  if (!src || !isSafeImageSrc(src)) return null;
+  const altMatch = tag.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+  const alt = altMatch ? (altMatch[1] ?? altMatch[2] ?? '').trim() : '';
+  return { type: 'image', src, alt, end: endTag + 1 };
+}
+
 function tokenizeMathAndText(input) {
   // Recover rare JSON-mangled \f/\b before rac{/inom{
   const str = String(input)
@@ -529,14 +646,46 @@ function tokenizeMathAndText(input) {
       }
     }
 
-    // 3. Preserve URLs verbatim so underscores/carets in URLs aren't touched
-    if (str.startsWith('https://', i) || str.startsWith('http://', i)) {
-      const urlMatch = str.slice(i).match(/^https?:\/\/\S+/);
-      if (urlMatch) {
+    // 3. Markdown images ![alt](url), Markdown links [label](url), HTML <img>, and bare URLs
+    if ((str[i] === '!' && str[i + 1] === '[') || str[i] === '[') {
+      const mdItem = readMarkdownLinkOrImage(str, i);
+      if (mdItem) {
         flushText();
-        segments.push({ type: 'code', value: urlMatch[0] });
-        i += urlMatch[0].length;
+        segments.push(
+          mdItem.type === 'image'
+            ? { type: 'image', src: mdItem.src, alt: mdItem.alt }
+            : { type: 'link', url: mdItem.url, label: mdItem.label }
+        );
+        i = mdItem.end;
         continue;
+      }
+    }
+
+    if (str[i] === '<') {
+      const imgTag = readHtmlImgTag(str, i);
+      if (imgTag) {
+        flushText();
+        segments.push({ type: 'image', src: imgTag.src, alt: imgTag.alt });
+        i = imgTag.end;
+        continue;
+      }
+    }
+
+    if (str.startsWith('https://', i) || str.startsWith('http://', i)) {
+      const urlMatch = str.slice(i).match(/^https?:\/\/[^\s<>"]+/);
+      if (urlMatch) {
+        const { url, trailing } = trimBareUrlTrailingPunct(urlMatch[0]);
+        if (url) {
+          flushText();
+          if (isImageUrl(url)) {
+            segments.push({ type: 'image', src: url, alt: '' });
+          } else {
+            segments.push({ type: 'link', url, label: url });
+          }
+          if (trailing) textBuf += trailing;
+          i += urlMatch[0].length;
+          continue;
+        }
       }
     }
 
@@ -1073,6 +1222,35 @@ function renderMathFallback(rawExpr, keyPrefix) {
   return nodes;
 }
 
+function SafeImage({ src, alt }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <a
+        href={src}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 break-all"
+      >
+        {alt || src}
+      </a>
+    );
+  }
+
+  return (
+    <span className="block my-3">
+      <img
+        src={src}
+        alt={alt || 'Question diagram'}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="block max-w-full max-h-96 rounded-xl border border-black/[0.06] dark:border-white/[0.1] bg-white p-2 object-contain"
+      />
+    </span>
+  );
+}
+
 export default function MathText({ text }) {
   const katex = useKatex();
 
@@ -1087,6 +1265,24 @@ export default function MathText({ text }) {
       {segments.map((seg, idx) => {
         if (seg.type === 'code') {
           return <Fragment key={idx}>{seg.value}</Fragment>;
+        }
+
+        if (seg.type === 'image') {
+          return <SafeImage key={idx} src={seg.src} alt={seg.alt} />;
+        }
+
+        if (seg.type === 'link') {
+          return (
+            <a
+              key={idx}
+              href={seg.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 break-all"
+            >
+              {seg.label}
+            </a>
+          );
         }
 
         if (seg.type === 'text') {

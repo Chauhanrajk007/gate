@@ -12,6 +12,7 @@ import {
   Loader2,
   Lightbulb,
   Eye,
+  ExternalLink,
 } from 'lucide-react';
 import { api } from '../api/client';
 import MathText from './MathText';
@@ -202,6 +203,36 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
     return String(ans);
   };
 
+  const getSolutionUrl = (text) => {
+    if (!text || typeof text !== 'string') return null;
+    const urls = text.match(/https?:\/\/[^\s<>"')]+/g) || [];
+    for (const raw of urls) {
+      const clean = raw.replace(/[.,;:!?]+$/, '');
+      if (!/\.(?:png|jpe?g|gif|webp|svg)(?:[?#]|$)/i.test(clean)) {
+        return clean;
+      }
+    }
+    return null;
+  };
+
+  const isSafeImageSrc = (src) =>
+    typeof src === 'string' &&
+    (/^https?:\/\//i.test(src) ||
+      src.startsWith('/') ||
+      /^data:image\/(?:png|jpe?g|gif|webp|svg\+xml);base64,/i.test(src));
+
+  const questionImages = [
+    ...(isSafeImageSrc(currentQ?.imageUrl) ? [currentQ.imageUrl] : []),
+    ...(isSafeImageSrc(currentQ?.image) ? [currentQ.image] : []),
+    ...(Array.isArray(currentQ?.images)
+      ? currentQ.images
+          .map((img) => (typeof img === 'string' ? img : img?.url || img?.src || ''))
+          .filter(isSafeImageSrc)
+      : []),
+  ];
+
+  const solutionUrl = getSolutionUrl(result?.stepByStepExplanation);
+
   return (
     <div className="space-y-4">
       {/* Question selector pills (horizontal scroll so 50+ questions stay compact on mobile) + Timer */}
@@ -312,6 +343,19 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
             <pre className="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-xs font-mono overflow-x-auto text-neutral-800 dark:text-neutral-200 border border-black/[0.05] dark:border-white/[0.06]">
               {currentQ.codeSnippet}
             </pre>
+          )}
+          {questionImages.length > 0 && (
+            <div className="space-y-3">
+              {questionImages.map((imgSrc, idx) => (
+                <img
+                  key={idx}
+                  src={imgSrc}
+                  alt={`Question diagram ${idx + 1}`}
+                  loading="lazy"
+                  className="max-w-full max-h-96 rounded-xl border border-black/[0.06] dark:border-white/[0.1] bg-white p-2 object-contain"
+                />
+              ))}
+            </div>
           )}
         </div>
 
@@ -535,9 +579,22 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
 
             <div className="space-y-3">
               <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-900/70 border border-black/[0.05] dark:border-white/[0.06] space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                  Step-by-Step Explanation
-                </p>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                    Step-by-Step Explanation
+                  </p>
+                  {solutionUrl && (
+                    <a
+                      href={solutionUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-500/10 hover:bg-blue-500/15 text-blue-600 dark:text-blue-400 text-xs font-medium transition"
+                    >
+                      <span>Open Solution</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
                 <p className="text-sm leading-relaxed text-neutral-800 dark:text-neutral-200 whitespace-pre-line">
                   <MathText text={result.stepByStepExplanation} />
                 </p>
