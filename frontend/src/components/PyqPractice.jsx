@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Bookmark,
   CheckCircle2,
@@ -7,11 +7,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Pause,
+  Play,
   Loader2,
   Lightbulb,
   Eye,
 } from 'lucide-react';
 import { api } from '../api/client';
+import MathText from './MathText';
 
 export default function PyqPractice({ questions: initialQuestions, emptyMessage, onProgressUpdate }) {
   const [questions, setQuestions] = useState(initialQuestions || []);
@@ -31,7 +34,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
 
   // Timer starts ONLY when PyqPractice is mounted and active on a question
   const [secondsElapsed, setSecondsElapsed] = useState(0);
-  const timerRef = useRef(null);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     setQuestions(initialQuestions || []);
@@ -39,6 +42,8 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
   }, [initialQuestions]);
 
   const currentQ = questions[currentIdx];
+  const isSolved = result?.isCorrect === true;
+  const isLocked = isSolved || solutionRevealed;
 
   useEffect(() => {
     setSelectedMcq('');
@@ -49,17 +54,16 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
     setSolutionRevealed(false);
     setSubmitError('');
     setSecondsElapsed(0);
-
-    if (timerRef.current) clearInterval(timerRef.current);
-    if (currentQ) {
-      timerRef.current = setInterval(() => {
-        setSecondsElapsed((s) => s + 1);
-      }, 1000);
-    }
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
+    setIsPaused(false);
   }, [currentQ?._id]);
+
+  useEffect(() => {
+    if (!currentQ || isPaused || isLocked) return;
+    const id = setInterval(() => {
+      setSecondsElapsed((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [currentQ?._id, isPaused, isLocked]);
 
   if (!questions || questions.length === 0) {
     return (
@@ -73,9 +77,6 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
       </div>
     );
   }
-
-  const isSolved = result?.isCorrect === true;
-  const isLocked = isSolved || solutionRevealed;
 
   const evaluateSubmission = async (answerPayload) => {
     if (!currentQ || submitting || isLocked) return;
@@ -91,7 +92,6 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
       setResult(res);
 
       if (res.isCorrect) {
-        if (timerRef.current) clearInterval(timerRef.current);
         setSolutionRevealed(true);
       } else if (currentQ.type === 'MCQ' && typeof answerPayload === 'string') {
         setWrongMcqOptions((prev) =>
@@ -163,12 +163,10 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
     setSolutionRevealed(false);
     setSubmitError('');
     setSecondsElapsed(0);
-    if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => setSecondsElapsed((s) => s + 1), 1000);
+    setIsPaused(false);
   };
 
   const handleRevealSolution = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
     setSolutionRevealed(true);
   };
 
@@ -234,9 +232,43 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
           })}
         </div>
 
-        <div className="shrink-0 flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-          <Clock className="w-3.5 h-3.5" />
-          <span className="font-mono">{formatTime(secondsElapsed)}</span>
+        <div className="shrink-0 flex items-center gap-2">
+          <div
+            className={`flex items-center gap-1.5 text-xs ${
+              isPaused && !isLocked
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-neutral-500 dark:text-neutral-400'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span className="font-mono">{formatTime(secondsElapsed)}</span>
+          </div>
+
+          {!isLocked && (
+            <button
+              type="button"
+              onClick={() => setIsPaused((p) => !p)}
+              aria-label={isPaused ? 'Resume timer' : 'Pause timer'}
+              title={isPaused ? 'Resume timer' : 'Pause timer'}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                isPaused
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/15'
+                  : 'border-black/[0.08] dark:border-white/[0.1] text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100/70 dark:hover:bg-neutral-800/70'
+              }`}
+            >
+              {isPaused ? (
+                <>
+                  <Play className="w-3 h-3 fill-current" />
+                  <span>Resume</span>
+                </>
+              ) : (
+                <>
+                  <Pause className="w-3 h-3" />
+                  <span>Pause</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
@@ -274,7 +306,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
         {/* Question Text */}
         <div className="space-y-3">
           <p className="text-[15px] leading-relaxed text-neutral-900 dark:text-neutral-100 whitespace-pre-line">
-            {currentQ.questionText}
+            <MathText text={currentQ.questionText} />
           </p>
           {currentQ.codeSnippet && (
             <pre className="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-900 text-xs font-mono overflow-x-auto text-neutral-800 dark:text-neutral-200 border border-black/[0.05] dark:border-white/[0.06]">
@@ -327,7 +359,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
                       {opt.label}
                     </span>
                     <span className="text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed flex-1">
-                      {opt.text}
+                      <MathText text={opt.text} />
                     </span>
                     {isWrongTried && (
                       <span className="text-[11px] font-medium text-red-600 dark:text-red-400 shrink-0 mt-0.5">
@@ -385,7 +417,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
                       {opt.label}
                     </span>
                     <span className="text-sm text-neutral-800 dark:text-neutral-200 leading-relaxed">
-                      {opt.text}
+                      <MathText text={opt.text} />
                     </span>
                   </button>
                 );
@@ -485,7 +517,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
                   <p className="text-xs text-neutral-600 dark:text-neutral-300">
                     Correct answer:{' '}
                     <span className="font-semibold">
-                      {formatCorrectAnswer(result.correctAnswer)}
+                      <MathText text={formatCorrectAnswer(result.correctAnswer)} />
                     </span>
                   </p>
                 </div>
@@ -507,7 +539,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
                   Step-by-Step Explanation
                 </p>
                 <p className="text-sm leading-relaxed text-neutral-800 dark:text-neutral-200 whitespace-pre-line">
-                  {result.stepByStepExplanation}
+                  <MathText text={result.stepByStepExplanation} />
                 </p>
               </div>
 
@@ -517,7 +549,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
                   <span className="font-semibold text-blue-700 dark:text-blue-400">
                     Underlying Concept:{' '}
                   </span>
-                  {result.underlyingConcept}
+                  <MathText text={result.underlyingConcept} />
                 </div>
               </div>
             </div>

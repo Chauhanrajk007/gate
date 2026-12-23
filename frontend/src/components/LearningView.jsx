@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { api } from '../api/client';
 import PyqPractice from './PyqPractice';
+import MathText from './MathText';
 
 export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
   const [subtopic, setSubtopic] = useState(null);
@@ -210,7 +211,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
             {aiError && <p className="text-xs text-red-600 dark:text-red-400">{aiError}</p>}
             {aiResponse && (
               <div className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-900 text-sm leading-relaxed text-neutral-800 dark:text-neutral-200 whitespace-pre-line">
-                {aiResponse}
+                <MathText text={aiResponse} />
               </div>
             )}
           </div>
@@ -225,7 +226,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
             {/* Core Overview */}
             <div className="apple-card p-6 space-y-5">
               <p className="text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">
-                {note.overview}
+                <MathText text={note.overview} />
               </p>
 
               {/* Important Definitions */}
@@ -241,10 +242,10 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                         className="p-3.5 rounded-xl bg-neutral-50 dark:bg-neutral-900/70 border border-black/[0.04] dark:border-white/[0.06]"
                       >
                         <p className="text-xs font-semibold text-neutral-900 dark:text-white">
-                          {d.term}
+                          <MathText text={d.term} />
                         </p>
                         <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1 leading-relaxed">
-                          {d.definition}
+                          <MathText text={d.definition} />
                         </p>
                       </div>
                     ))}
@@ -265,7 +266,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                         className="text-sm text-neutral-700 dark:text-neutral-300 flex items-start gap-2"
                       >
                         <span className="text-blue-500 mt-1">•</span>
-                        <span>{item}</span>
+                        <span><MathText text={item} /></span>
                       </li>
                     ))}
                   </ul>
@@ -285,7 +286,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                         className="text-sm text-neutral-700 dark:text-neutral-300 flex items-start gap-2"
                       >
                         <span className="text-neutral-400 mt-1">•</span>
-                        <span>{item}</span>
+                        <span><MathText text={item} /></span>
                       </li>
                     ))}
                   </ul>
@@ -307,7 +308,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                         {ex.title}
                       </p>
                       <p className="text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
-                        {ex.content}
+                        <MathText text={ex.content} />
                       </p>
                     </div>
                   ))}
@@ -324,7 +325,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                     <ul className="space-y-1">
                       {note.gatePatterns.map((p, idx) => (
                         <li key={idx} className="text-xs text-neutral-600 dark:text-neutral-400">
-                          • {p}
+                          • <MathText text={p} />
                         </li>
                       ))}
                     </ul>
@@ -339,7 +340,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                     <ul className="space-y-1">
                       {note.keyTakeaways.map((k, idx) => (
                         <li key={idx} className="text-xs text-neutral-600 dark:text-neutral-400">
-                          • {k}
+                          • <MathText text={k} />
                         </li>
                       ))}
                     </ul>
@@ -361,7 +362,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                           {concept.title}
                         </h3>
                         <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-1 leading-relaxed">
-                          {concept.shortExplanation}
+                          <MathText text={concept.shortExplanation} />
                         </p>
                       </div>
 
@@ -385,7 +386,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                               <p className="text-xs font-semibold text-neutral-400 uppercase mb-1">
                                 Detailed Reasoning
                               </p>
-                              <p className="leading-relaxed">{deep.reasoning}</p>
+                              <p className="leading-relaxed"><MathText text={deep.reasoning} /></p>
                             </div>
                           )}
 
@@ -396,7 +397,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                               </p>
                               <ul className="space-y-1 text-xs leading-relaxed">
                                 {deep.stepByStepExamples.map((step, i) => (
-                                  <li key={i}>{step}</li>
+                                  <li key={i}><MathText text={step} /></li>
                                 ))}
                               </ul>
                             </div>
@@ -408,7 +409,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                                 Key Derivation / Rule
                               </p>
                               <p className="text-xs font-mono bg-neutral-100 dark:bg-neutral-900 p-2.5 rounded-lg">
-                                {deep.derivations}
+                                <MathText text={deep.derivations} />
                               </p>
                             </div>
                           )}
@@ -420,7 +421,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
                               </p>
                               <ul className="space-y-1 text-xs">
                                 {deep.edgeCases.map((ec, i) => (
-                                  <li key={i}>• {ec}</li>
+                                  <li key={i}>• <MathText text={ec} /></li>
                                 ))}
                               </ul>
                             </div>
