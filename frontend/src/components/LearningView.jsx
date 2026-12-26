@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ChevronDown,
@@ -6,6 +6,10 @@ import {
   Loader2,
   BookOpen,
   Send,
+  Copy,
+  Check,
+  ExternalLink,
+  MessageSquareText,
 } from 'lucide-react';
 import { api } from '../api/client';
 import PyqPractice from './PyqPractice';
@@ -19,8 +23,9 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Mode: 'study' (timer off) | 'practice' (timer starts when solving PYQs)
+  // Mode: 'study' | 'prompt' | 'practice' (timer starts only in 'practice')
   const [mode, setMode] = useState('study');
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
 
   // Expandable deep explanation state keyed by concept id
   const [expandedConcepts, setExpandedConcepts] = useState({});
@@ -38,6 +43,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
     setLoading(true);
     setError('');
     setMode('study');
+    setCopiedPrompt(false);
     setExpandedConcepts({});
     setAiOpen(false);
     setAiResponse('');
@@ -94,6 +100,77 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
     }
   };
 
+  const chatGptPrompt = useMemo(() => {
+    if (!subtopic) return '';
+    const subjName = subtopic.subjectId?.name || 'GATE CSE';
+    const topicName = subtopic.topicId?.name || '';
+    const subName = subtopic.name || '';
+
+    const sections = [
+      `You are an expert GATE CSE tutor. Teach me the complete subtopic "${subName}" (Subject: ${subjName} → Topic: ${topicName}) thoroughly from scratch so that I can solve every GATE CSE Previous Year Question (2018–2026) in this subtopic.`,
+      '',
+      `Syllabus Scope: ${subtopic.summary || subName}`,
+    ];
+
+    if (note) {
+      const defList = (note.definitions || []).map((d) => `- ${d.term}: ${d.definition}`);
+      const rulesList = (note.formulasAndRules || []).map((r) => `- ${r}`);
+      const propList = (note.properties || []).map((p) => `- ${p}`);
+      const patternList = (note.gatePatterns || []).map((g) => `- ${g}`);
+      const conceptList = (note.concepts || []).map((c) => `- ${c.title}`);
+
+      if (defList.length || rulesList.length || propList.length || patternList.length || conceptList.length) {
+        sections.push('', '=== KEY CONCEPTS, FORMULAS & PATTERNS TO COVER ===');
+        if (defList.length) sections.push('Definitions:', ...defList);
+        if (rulesList.length) sections.push('Formulas & Rules:', ...rulesList);
+        if (propList.length) sections.push('Important Properties:', ...propList);
+        if (patternList.length) sections.push('Common GATE Patterns:', ...patternList);
+        if (conceptList.length) sections.push('Deep-Dive Questions:', ...conceptList);
+      }
+    }
+
+    if (questions.length > 0) {
+      sections.push(
+        '',
+        `=== ACTUAL GATE CSE PYQs IN THIS SUBTOPIC (${questions.length} QUESTIONS) ===`,
+        'Make sure your teaching covers EVERY concept, formula, edge case, and solving technique needed to solve all of these PYQs:'
+      );
+      questions.forEach((q, idx) => {
+        const cleanText = String(q.questionText || '')
+          .replace(/!\[[^\]]*\]\([^)]+\)/g, '[diagram]')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 320);
+        sections.push(
+          `${idx + 1}. [GATE ${q.year}${q.session && q.session !== 'Single' ? ` ${q.session}` : ''} · ${q.type} · ${q.marks}M] ${cleanText}`
+        );
+      });
+    }
+
+    sections.push(
+      '',
+      '=== HOW TO TEACH ME ===',
+      '1. Start with clear, simple intuition from fundamentals (assume I am revising for GATE CSE).',
+      '2. Cover every definition, theorem, formula, and rule needed for the PYQs above—do not skip any edge cases.',
+      '3. Include small, concrete step-by-step worked examples for each major question pattern.',
+      '4. Highlight common GATE traps and mistakes students make.',
+      '5. End with a concise 5-bullet cheat sheet for quick revision.'
+    );
+
+    return sections.join('\n');
+  }, [subtopic, note, questions]);
+
+  const handleCopyPrompt = async () => {
+    if (!chatGptPrompt) return;
+    try {
+      await navigator.clipboard.writeText(chatGptPrompt);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 2000);
+    } catch {
+      // Fallback ignored if clipboard blocked
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-5 animate-pulse">
@@ -139,29 +216,40 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
             {subtopic?.name}
           </h1>
 
-          {/* Study Notes vs Practice PYQs segmented control */}
-          <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto rounded-xl bg-neutral-100 dark:bg-white/[0.07] p-1">
+          {/* Study Summary vs ChatGPT Prompt vs Practice PYQs segmented control */}
+          <div className="grid grid-cols-3 sm:inline-flex w-full sm:w-auto rounded-xl bg-neutral-100 dark:bg-white/[0.07] p-1 gap-0.5">
             <button
               type="button"
               onClick={() => setMode('study')}
-              className={`px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+              className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition cursor-pointer ${
                 mode === 'study'
                   ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
                   : 'text-neutral-500 dark:text-neutral-400'
               }`}
             >
-              Study Summary
+              Summary
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('prompt')}
+              className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition cursor-pointer ${
+                mode === 'prompt'
+                  ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
+                  : 'text-neutral-500 dark:text-neutral-400'
+              }`}
+            >
+              Study Prompt
             </button>
             <button
               type="button"
               onClick={() => setMode('practice')}
-              className={`px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+              className={`px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-[11px] sm:text-xs font-medium transition cursor-pointer ${
                 mode === 'practice'
                   ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
                   : 'text-neutral-500 dark:text-neutral-400'
               }`}
             >
-              Practice PYQs ({questions.length})
+              PYQs ({questions.length})
             </button>
           </div>
         </div>
@@ -467,6 +555,68 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
       )}
 
       {/* PYQ Practice Section (Mounts & starts timer only when in Practice mode) */}
+      {mode === 'prompt' && (
+      <section className="space-y-4 animate-fade-slide">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <MessageSquareText className="w-4 h-4 text-neutral-500 dark:text-neutral-400" />
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              Complete ChatGPT Study Prompt
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={handleCopyPrompt}
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition cursor-pointer"
+            >
+              {copiedPrompt ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedPrompt ? 'Copied!' : 'Copy Prompt'}</span>
+            </button>
+
+            <a
+              href="https://chatgpt.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-black/[0.1] dark:border-white/[0.12] bg-white dark:bg-[#1c1c1e] text-xs font-medium text-neutral-800 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition"
+            >
+              <span>Open ChatGPT</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        </div>
+
+        <div className="apple-card p-4 sm:p-6 space-y-3">
+          <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
+            This prompt bundles the syllabus scope, every required formula/concept, and all{' '}
+            <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+              {questions.length} PYQs
+            </span>{' '}
+            in this subtopic so ChatGPT teaches everything needed to solve them.
+          </p>
+
+          <pre className="p-4 rounded-xl bg-neutral-50 dark:bg-neutral-900 border border-black/[0.06] dark:border-white/[0.08] text-xs font-mono leading-relaxed text-neutral-800 dark:text-neutral-200 whitespace-pre-wrap max-h-[460px] overflow-y-auto select-all">
+            {chatGptPrompt}
+          </pre>
+
+          <div className="pt-2 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('practice');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="px-5 py-2.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-black text-xs font-medium inline-flex items-center gap-2 hover:opacity-90 transition cursor-pointer"
+            >
+              <span>Ready? Start PYQ Practice ({questions.length})</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+      )}
+
       {mode === 'practice' && (
       <section className="space-y-4">
         <div className="flex items-center justify-between">
