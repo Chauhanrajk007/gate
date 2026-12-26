@@ -132,8 +132,8 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
     if (questions.length > 0) {
       sections.push(
         '',
-        `=== ACTUAL GATE CSE PYQs IN THIS SUBTOPIC (${questions.length} QUESTIONS) ===`,
-        'Make sure your teaching covers EVERY concept, formula, edge case, and solving technique needed to solve all of these PYQs:'
+        `=== ACTUAL GATE CSE PYQs IN THIS SUBTOPIC (${questions.length} QUESTIONS — FOR REFERENCE ONLY) ===`,
+        'IMPORTANT: This prompt is strictly for studying/reading BEFORE I attempt the questions myself. DO NOT solve any of the PYQs listed below and DO NOT reveal their answers. Only use them to make sure your teaching covers every concept, formula, edge case, and technique needed to solve them:'
       );
       questions.forEach((q, idx) => {
         const cleanText = String(q.questionText || '')
@@ -152,7 +152,7 @@ export default function LearningView({ subtopicId, onBack, onProgressUpdate }) {
       '=== HOW TO TEACH ME ===',
       '1. Start with clear, simple intuition from fundamentals (assume I am revising for GATE CSE).',
       '2. Cover every definition, theorem, formula, and rule needed for the PYQs above—do not skip any edge cases.',
-      '3. Include small, concrete step-by-step worked examples for each major question pattern.',
+      '3. Include your own small, original worked examples for each major question pattern (do NOT solve or spoil the actual PYQs listed above).',
       '4. Highlight common GATE traps and mistakes students make.',
       '5. End with a concise 5-bullet cheat sheet for quick revision.'
     );
