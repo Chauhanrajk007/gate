@@ -247,7 +247,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
 
   const hasInlineVisual =
     questionImages.length > 0 ||
-    /!\[[^\]]*\]\([^)]+\)|\|[^\n]+\|/.test(currentQ?.questionText || '');
+    /<img\b|!\[[^\]]*\]\([^)]+\)|\|[^\n]+\|/i.test(currentQ?.questionText || '');
 
   const missingDiagram =
     !hasInlineVisual &&
