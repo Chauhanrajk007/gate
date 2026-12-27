@@ -418,8 +418,21 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
             </div>
           )}
           {missingDiagram && (
-            <div className="p-3.5 rounded-xl bg-amber-500/[0.07] border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-              This question originally included a figure/chart in the exam PDF that is not embedded in the text archive. If you want to skip it or view the original figure, click <span className="font-semibold">Show Solution</span> after an attempt to open the GATEOverflow discussion link.
+            <div className="p-3.5 rounded-xl bg-amber-500/[0.07] border border-amber-500/20 flex items-center justify-between gap-3 flex-wrap text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+              <span>
+                This question originally included a figure/chart in the exam PDF that is not embedded in the text archive.
+              </span>
+              {currentQ.referenceUrl && (
+                <a
+                  href={currentQ.referenceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium transition"
+                >
+                  <span>View Graph / Figure</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           )}
         </div>

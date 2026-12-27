@@ -51,7 +51,7 @@ router.get('/questions', requireAuth, async (req, res) => {
     if (subjectId) filter.subjectId = subjectId;
 
     const questions = await Question.find(filter)
-      .select('-correctAnswer -stepByStepExplanation -underlyingConcept')
+      .select('-correctAnswer -underlyingConcept')
       .populate('subjectId', 'name slug')
       .populate('topicId', 'name')
       .populate('subtopicId', 'name')
@@ -81,11 +81,16 @@ router.get('/questions', requireAuth, async (req, res) => {
 
     const bookmarkSet = new Set(bookmarks.map((b) => String(b.questionId)));
 
-    const payload = questions.map((q) => ({
-      ...q,
-      userStatus: attemptMap.get(String(q._id)) || null,
-      isBookmarked: bookmarkSet.has(String(q._id)),
-    }));
+    const payload = questions.map((q) => {
+      const urlMatch = q.stepByStepExplanation?.match(/https:\/\/gateoverflow\.in\/\d+/i);
+      const { stepByStepExplanation, ...safeQuestion } = q;
+      return {
+        ...safeQuestion,
+        referenceUrl: urlMatch ? urlMatch[0] : null,
+        userStatus: attemptMap.get(String(q._id)) || null,
+        isBookmarked: bookmarkSet.has(String(q._id)),
+      };
+    });
 
     return res.json({ questions: payload });
   } catch (err) {
