@@ -245,6 +245,16 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
       : []),
   ];
 
+  const hasInlineVisual =
+    questionImages.length > 0 ||
+    /!\[[^\]]*\]\([^)]+\)|\|[^\n]+\|/.test(currentQ?.questionText || '');
+
+  const missingDiagram =
+    !hasInlineVisual &&
+    /\b(bar graph|pie chart|histogram|figure|diagram|shown below|in the figure|the graph)\b/i.test(
+      currentQ?.questionText || ''
+    );
+
   const solutionUrl = getSolutionUrl(result?.stepByStepExplanation);
 
   return (
@@ -404,6 +414,11 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
                   className="max-w-full max-h-96 rounded-xl border border-black/[0.06] dark:border-white/[0.1] bg-white p-2 object-contain"
                 />
               ))}
+            </div>
+          )}
+          {missingDiagram && (
+            <div className="p-3.5 rounded-xl bg-amber-500/[0.07] border border-amber-500/20 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+              This question originally included a figure/chart in the exam PDF that is not embedded in the text archive. If you want to skip it or view the original figure, click <span className="font-semibold">Show Solution</span> after an attempt to open the GATEOverflow discussion link.
             </div>
           )}
         </div>
