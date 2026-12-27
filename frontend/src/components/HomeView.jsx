@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -42,6 +43,8 @@ export default function HomeView({
   onSelectSubtopic,
   onOpenRevisit,
 }) {
+  const [sortBy, setSortBy] = useState('weightage'); // 'order' | 'weightage'
+
   if (loading) {
     return (
       <div className="space-y-6 animate-pulse">
@@ -230,54 +233,87 @@ export default function HomeView({
 
       {/* All 11 GATE CSE Subjects */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold tracking-tight text-neutral-900 dark:text-white">
-            GATE CSE Subjects
-          </h2>
-          <span className="text-xs text-neutral-400 dark:text-neutral-500">
-            {subjects.length} subjects
-          </span>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-neutral-900 dark:text-white">
+              GATE CSE Subjects
+            </h2>
+            <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+              Weightage calculated from 2018–2026 PYQ marks
+            </p>
+          </div>
+
+          <div className="inline-flex rounded-xl bg-neutral-100 dark:bg-white/[0.07] p-1 text-[11px] font-medium">
+            <button
+              type="button"
+              onClick={() => setSortBy('weightage')}
+              className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                sortBy === 'weightage'
+                  ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
+                  : 'text-neutral-500 dark:text-neutral-400'
+              }`}
+            >
+              Highest Weightage
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortBy('order')}
+              className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                sortBy === 'order'
+                  ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
+                  : 'text-neutral-500 dark:text-neutral-400'
+              }`}
+            >
+              Syllabus Order
+            </button>
+          </div>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-3">
-          {subjects.map((subject) => {
-            const Icon = ICON_MAP[subject.icon] || BookOpen;
-            return (
-              <button
-                key={subject._id}
-                onClick={() => onSelectSubject(subject.slug)}
-                className="apple-card p-4 flex items-center justify-between gap-3.5 text-left hover:border-black/15 dark:hover:border-white/20 cursor-pointer group"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      subject.isPopulated
-                        ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                        : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-neutral-900 dark:text-white truncate">
-                        {subject.name}
-                      </h3>
-                      {subject.isPopulated && (
-                        <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                          {subject.questionCount} PYQs
-                        </span>
-                      )}
+          {[...subjects]
+            .sort((a, b) =>
+              sortBy === 'weightage'
+                ? (b.totalMarks || 0) - (a.totalMarks || 0)
+                : (a.order || 0) - (b.order || 0)
+            )
+            .map((subject) => {
+              const Icon = ICON_MAP[subject.icon] || BookOpen;
+              return (
+                <button
+                  key={subject._id}
+                  onClick={() => onSelectSubject(subject.slug)}
+                  className="apple-card p-4 flex items-center justify-between gap-3.5 text-left hover:border-black/15 dark:hover:border-white/20 cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        subject.priority === 'High'
+                          ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                          : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
-                      {subject.topicCount} topics · {subject.subtopicCount} subtopics
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h3 className="text-sm font-semibold text-neutral-900 dark:text-white truncate">
+                          {subject.name}
+                        </h3>
+                        {subject.priority === 'High' && (
+                          <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                            High Weightage
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate mt-0.5">
+                        {subject.totalMarks || 0}M ({subject.weightagePercent || 0}%) · {subject.solvedQuestions || 0}/{subject.questionCount || 0} solved
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:translate-x-0.5 transition shrink-0" />
-              </button>
-            );
-          })}
+                  <ChevronRight className="w-4 h-4 text-neutral-400 group-hover:translate-x-0.5 transition shrink-0" />
+                </button>
+              );
+            })}
         </div>
       </section>
     </div>

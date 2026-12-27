@@ -13,6 +13,7 @@ export default function SubjectView({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [expandedTopics, setExpandedTopics] = useState({});
+  const [sortBy, setSortBy] = useState('weightage'); // 'weightage' | 'order'
 
   useEffect(() => {
     if (!selectedSlug) return;
@@ -141,29 +142,77 @@ export default function SubjectView({
 
       {!loading && data?.topics && (
         <div className="space-y-3">
-          {data.topics.map((topic, idx) => {
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Total subject weightage: <span className="font-semibold text-neutral-800 dark:text-neutral-200">{data.subject?.totalMarks || 0} Marks</span>
+            </p>
+            <div className="inline-flex rounded-xl bg-neutral-100 dark:bg-white/[0.07] p-1 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => setSortBy('weightage')}
+                className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                  sortBy === 'weightage'
+                    ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
+                    : 'text-neutral-500 dark:text-neutral-400'
+                }`}
+              >
+                Highest Weightage
+              </button>
+              <button
+                type="button"
+                onClick={() => setSortBy('order')}
+                className={`px-3 py-1 rounded-lg transition cursor-pointer ${
+                  sortBy === 'order'
+                    ? 'bg-white dark:bg-[#2c2c2e] text-neutral-900 dark:text-white shadow-xs'
+                    : 'text-neutral-500 dark:text-neutral-400'
+                }`}
+              >
+                Syllabus Order
+              </button>
+            </div>
+          </div>
+
+          {[...data.topics]
+            .sort((a, b) =>
+              sortBy === 'weightage'
+                ? (b.totalMarks || 0) - (a.totalMarks || 0)
+                : (a.order || 0) - (b.order || 0)
+            )
+            .map((topic, idx) => {
             const isOpen = !!expandedTopics[topic._id];
+            const sortedSubtopics = [...(topic.subtopics || [])].sort((a, b) =>
+              sortBy === 'weightage'
+                ? (b.totalMarks || 0) - (a.totalMarks || 0)
+                : (a.order || 0) - (b.order || 0)
+            );
             return (
               <div key={topic._id} className="apple-card overflow-hidden">
                 <button
                   onClick={() => toggleTopic(topic._id)}
                   className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-neutral-50/70 dark:hover:bg-white/[0.02] transition cursor-pointer"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-medium text-neutral-400 dark:text-neutral-500 w-5">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xs font-medium text-neutral-400 dark:text-neutral-500 w-5 shrink-0">
                       {idx + 1}.
                     </span>
-                    <div>
-                      <h2 className="text-[15px] font-semibold text-neutral-900 dark:text-white">
-                        {topic.name}
-                      </h2>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-[15px] font-semibold text-neutral-900 dark:text-white">
+                          {topic.name}
+                        </h2>
+                        {topic.totalMarks > 0 && (
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                            {topic.totalMarks}M ({topic.weightagePercent || 0}%)
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                        {topic.subtopics.length} subtopics
+                        {topic.subtopics.length} subtopics · {topic.questionCount || 0} PYQs
                       </p>
                     </div>
                   </div>
                   <ChevronDown
-                    className={`w-4 h-4 text-neutral-400 transition-transform duration-200 ${
+                    className={`w-4 h-4 text-neutral-400 transition-transform duration-200 shrink-0 ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                   />
@@ -171,7 +220,7 @@ export default function SubjectView({
 
                 {isOpen && (
                   <div className="border-t border-black/[0.05] dark:border-white/[0.07] divide-y divide-black/[0.04] dark:divide-white/[0.05]">
-                    {topic.subtopics.map((sub) => {
+                    {sortedSubtopics.map((sub) => {
                       const solved = sub.progress?.questionsSolved || 0;
                       const totalQ = sub.questionCount || 0;
                       const isDone = sub.progress?.status === 'completed';
@@ -200,7 +249,12 @@ export default function SubjectView({
                             </p>
                           </div>
 
-                          <div className="shrink-0 flex items-center gap-3">
+                          <div className="shrink-0 flex items-center gap-2">
+                            {sub.totalMarks > 0 && (
+                              <span className="hidden sm:inline-block text-[10px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                                {sub.totalMarks}M ({sub.weightagePercent || 0}%)
+                              </span>
+                            )}
                             {totalQ > 0 ? (
                               <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
                                 {solved}/{totalQ} PYQs

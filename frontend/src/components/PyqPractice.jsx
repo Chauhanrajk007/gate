@@ -19,6 +19,7 @@ import MathText from './MathText';
 
 export default function PyqPractice({ questions: initialQuestions, emptyMessage, onProgressUpdate }) {
   const [questions, setQuestions] = useState(initialQuestions || []);
+  const [filterMode, setFilterMode] = useState('all'); // 'all' | 'remaining' | 'wrong'
   const [currentIdx, setCurrentIdx] = useState(0);
 
   // Selection state
@@ -39,10 +40,23 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
 
   useEffect(() => {
     setQuestions(initialQuestions || []);
+    setFilterMode('all');
     setCurrentIdx(0);
   }, [initialQuestions]);
 
-  const currentQ = questions[currentIdx];
+  const remainingCount = questions.filter((q) => !q.userStatus?.lastIsCorrect).length;
+  const wrongCount = questions.filter(
+    (q) => q.userStatus && q.userStatus.lastIsCorrect === false
+  ).length;
+
+  const filteredQuestions = questions.filter((q) => {
+    if (filterMode === 'remaining') return !q.userStatus?.lastIsCorrect;
+    if (filterMode === 'wrong') return q.userStatus && q.userStatus.lastIsCorrect === false;
+    return true;
+  });
+
+  const safeIdx = Math.min(currentIdx, Math.max(0, filteredQuestions.length - 1));
+  const currentQ = filteredQuestions[safeIdx];
   const isSolved = result?.isCorrect === true;
   const isLocked = isSolved || solutionRevealed;
 
@@ -101,8 +115,8 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
       }
 
       setQuestions((prev) =>
-        prev.map((q, idx) =>
-          idx === currentIdx
+        prev.map((q) =>
+          q._id === currentQ._id
             ? {
                 ...q,
                 userStatus: {
@@ -176,8 +190,8 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
     try {
       const res = await api.toggleBookmark(currentQ._id);
       setQuestions((prev) =>
-        prev.map((q, idx) =>
-          idx === currentIdx ? { ...q, isBookmarked: res.isBookmarked } : q
+        prev.map((q) =>
+          q._id === currentQ._id ? { ...q, isBookmarked: res.isBookmarked } : q
         )
       );
       if (onProgressUpdate) onProgressUpdate();
@@ -235,11 +249,46 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
 
   return (
     <div className="space-y-4">
+      {/* Filter Bar: All | Left (Unsolved + Wrong) | Wrong Only */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {[
+          { id: 'all', label: `All (${questions.length})` },
+          { id: 'remaining', label: `Left / Unsolved (${remainingCount})` },
+          { id: 'wrong', label: `Wrong Only (${wrongCount})` },
+        ].map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => {
+              setFilterMode(f.id);
+              setCurrentIdx(0);
+            }}
+            className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
+              filterMode === f.id
+                ? 'bg-blue-600 border-blue-600 text-white'
+                : 'border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#1c1c1e] text-neutral-600 dark:text-neutral-300 hover:border-black/20'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      {filteredQuestions.length === 0 ? (
+        <div className="apple-card p-8 text-center">
+          <p className="text-sm font-medium text-neutral-700 dark:text-neutral-300">
+            {filterMode === 'wrong'
+              ? 'No wrong questions here.'
+              : 'All caught up — you have solved every question in this set!'}
+          </p>
+        </div>
+      ) : (
+        <>
       {/* Question selector pills (horizontal scroll so 50+ questions stay compact on mobile) + Timer */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0">
-          {questions.map((q, idx) => {
-            const active = idx === currentIdx;
+          {filteredQuestions.map((q, idx) => {
+            const active = idx === safeIdx;
             const solved = q.userStatus?.lastIsCorrect;
             const attempted = !!q.userStatus;
             return (
@@ -614,11 +663,11 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
         )}
 
         {/* Prev / Next Navigation */}
-        {questions.length > 1 && (
+        {filteredQuestions.length > 1 && (
           <div className="pt-3 border-t border-black/[0.05] dark:border-white/[0.07] flex items-center justify-between">
             <button
               type="button"
-              disabled={currentIdx === 0}
+              disabled={safeIdx === 0}
               onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
               className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600 dark:text-neutral-300 disabled:opacity-35 hover:text-neutral-900 dark:hover:text-white cursor-pointer disabled:cursor-default"
             >
@@ -626,12 +675,12 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
               Previous
             </button>
             <span className="text-xs text-neutral-400">
-              {currentIdx + 1} of {questions.length}
+              {safeIdx + 1} of {filteredQuestions.length}
             </span>
             <button
               type="button"
-              disabled={currentIdx === questions.length - 1}
-              onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
+              disabled={safeIdx === filteredQuestions.length - 1}
+              onClick={() => setCurrentIdx((i) => Math.min(filteredQuestions.length - 1, i + 1))}
               className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600 dark:text-neutral-300 disabled:opacity-35 hover:text-neutral-900 dark:hover:text-white cursor-pointer disabled:cursor-default"
             >
               Next
@@ -640,6 +689,8 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
           </div>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

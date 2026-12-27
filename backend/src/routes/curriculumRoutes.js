@@ -15,13 +15,18 @@ router.get('/subjects', requireAuth, async (req, res) => {
     const [topicCounts, subtopicCounts, questionCounts, userProgress] = await Promise.all([
       Topic.aggregate([{ $group: { _id: '$subjectId', count: { $sum: 1 } } }]),
       Subtopic.aggregate([{ $group: { _id: '$subjectId', count: { $sum: 1 } } }]),
-      Question.aggregate([{ $group: { _id: '$subjectId', count: { $sum: 1 } } }]),
+      Question.aggregate([
+        { $group: { _id: '$subjectId', count: { $sum: 1 }, totalMarks: { $sum: '$marks' } } },
+      ]),
       TopicProgress.find({ userId: req.user._id }).lean(),
     ]);
 
     const topicMap = new Map(topicCounts.map((t) => [String(t._id), t.count]));
     const subtopicMap = new Map(subtopicCounts.map((s) => [String(s._id), s.count]));
-    const questionMap = new Map(questionCounts.map((q) => [String(q._id), q.count]));
+    const questionMap = new Map(
+      questionCounts.map((q) => [String(q._id), { count: q.count, totalMarks: q.totalMarks || 0 }])
+    );
+    const totalDbMarks = questionCounts.reduce((acc, q) => acc + (q.totalMarks || 0), 0);
 
     const progressBySubject = new Map();
     for (const p of userProgress) {
@@ -38,12 +43,22 @@ router.get('/subjects', requireAuth, async (req, res) => {
       const sid = String(s._id);
       const prog = progressBySubject.get(sid) || { completedSubtopics: 0, solvedQuestions: 0 };
       const totalSubtopics = subtopicMap.get(sid) || 0;
-      const totalQuestions = questionMap.get(sid) || 0;
+      const qStats = questionMap.get(sid) || { count: 0, totalMarks: 0 };
+      const totalQuestions = qStats.count;
+      const totalMarks = qStats.totalMarks;
+      const weightagePercent =
+        totalDbMarks > 0 ? Math.round((totalMarks / totalDbMarks) * 1000) / 10 : 0;
+      const priority =
+        weightagePercent >= 10 ? 'High' : weightagePercent >= 6 ? 'Medium' : 'Standard';
+
       return {
         ...s,
         topicCount: topicMap.get(sid) || 0,
         subtopicCount: totalSubtopics,
         questionCount: totalQuestions,
+        totalMarks,
+        weightagePercent,
+        priority,
         completedSubtopics: prog.completedSubtopics,
         solvedQuestions: prog.solvedQuestions,
         completionPercent:
@@ -71,12 +86,15 @@ router.get('/subjects/:slug', requireAuth, async (req, res) => {
       Subtopic.find({ subjectId: subject._id }).sort({ order: 1 }).lean(),
       Question.aggregate([
         { $match: { subjectId: subject._id } },
-        { $group: { _id: '$subtopicId', count: { $sum: 1 } } },
+        { $group: { _id: '$subtopicId', count: { $sum: 1 }, totalMarks: { $sum: '$marks' } } },
       ]),
       TopicProgress.find({ userId: req.user._id, subjectId: subject._id }).lean(),
     ]);
 
-    const qMap = new Map(questionCounts.map((q) => [String(q._id), q.count]));
+    const qMap = new Map(
+      questionCounts.map((q) => [String(q._id), { count: q.count, totalMarks: q.totalMarks || 0 }])
+    );
+    const subjectTotalMarks = questionCounts.reduce((acc, q) => acc + (q.totalMarks || 0), 0);
     const pMap = new Map(progressList.map((p) => [String(p.subtopicId), p]));
 
     const subtopicsByTopic = new Map();
@@ -84,9 +102,15 @@ router.get('/subjects/:slug', requireAuth, async (req, res) => {
       const tid = String(st.topicId);
       if (!subtopicsByTopic.has(tid)) subtopicsByTopic.set(tid, []);
       const prog = pMap.get(String(st._id));
+      const qStats = qMap.get(String(st._id)) || { count: 0, totalMarks: 0 };
+      const weightagePercent =
+        subjectTotalMarks > 0 ? Math.round((qStats.totalMarks / subjectTotalMarks) * 100) : 0;
+
       subtopicsByTopic.get(tid).push({
         ...st,
-        questionCount: qMap.get(String(st._id)) || 0,
+        questionCount: qStats.count,
+        totalMarks: qStats.totalMarks,
+        weightagePercent,
         progress: prog
           ? {
               status: prog.status,
@@ -98,12 +122,22 @@ router.get('/subjects/:slug', requireAuth, async (req, res) => {
       });
     }
 
-    const enrichedTopics = topics.map((t) => ({
-      ...t,
-      subtopics: subtopicsByTopic.get(String(t._id)) || [],
-    }));
+    const enrichedTopics = topics.map((t) => {
+      const subs = subtopicsByTopic.get(String(t._id)) || [];
+      const topicMarks = subs.reduce((acc, s) => acc + (s.totalMarks || 0), 0);
+      const topicQuestions = subs.reduce((acc, s) => acc + (s.questionCount || 0), 0);
+      const topicWeightagePercent =
+        subjectTotalMarks > 0 ? Math.round((topicMarks / subjectTotalMarks) * 100) : 0;
+      return {
+        ...t,
+        totalMarks: topicMarks,
+        questionCount: topicQuestions,
+        weightagePercent: topicWeightagePercent,
+        subtopics: subs,
+      };
+    });
 
-    return res.json({ subject, topics: enrichedTopics });
+    return res.json({ subject: { ...subject, totalMarks: subjectTotalMarks }, topics: enrichedTopics });
   } catch (err) {
     console.error('Get subject detail error:', err);
     return res.status(500).json({ error: 'Failed to load subject syllabus.' });
