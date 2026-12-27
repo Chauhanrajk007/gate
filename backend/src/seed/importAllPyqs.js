@@ -122,6 +122,9 @@ function mapChapterToSubtopicSlug(chapterName, text) {
 function cleanOptionText(str) {
   return String(str || '')
     .replace(/\n\s*-\s*$/g, '')
+    .replace(/\s*\n+\s*\d+\.\d+[\s\S]*?(?:Practice Tests?:|Image:\s*pencil icon)[\s\S]*$/i, '')
+    .replace(/\s*(?:\n+\s*|\s+)(?:Image:\s*pencil icon|Practice Tests?:)[\s\S]*$/i, '')
+    .replace(/\s*\n+\s*\d+\.\d+\s+[A-Z][^\n]*\(\d+\)\s*$/i, '')
     .trim();
 }
 
