@@ -380,18 +380,31 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleToggleBookmark}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
-              currentQ.isBookmarked
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
-                : 'border-black/[0.08] dark:border-white/[0.1] text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
-            }`}
-          >
-            <Bookmark className={`w-3.5 h-3.5 ${currentQ.isBookmarked ? 'fill-current' : ''}`} />
-            <span>{currentQ.isBookmarked ? 'Marked for Revision' : 'Mark for Revision'}</span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            {currentQ.referenceUrl && (
+              <a
+                href={currentQ.referenceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-black/[0.08] dark:border-white/[0.1] text-blue-600 dark:text-blue-400 hover:bg-blue-500/[0.06] transition"
+              >
+                <span>Original / Graph</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={handleToggleBookmark}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition cursor-pointer ${
+                currentQ.isBookmarked
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+                  : 'border-black/[0.08] dark:border-white/[0.1] text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 ${currentQ.isBookmarked ? 'fill-current' : ''}`} />
+              <span>{currentQ.isBookmarked ? 'Marked for Revision' : 'Mark for Revision'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Question Text */}
