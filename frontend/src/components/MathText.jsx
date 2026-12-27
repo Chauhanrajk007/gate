@@ -1222,18 +1222,26 @@ function renderMathFallback(rawExpr, keyPrefix) {
   return nodes;
 }
 
+function normalizeImageSrc(src) {
+  if (typeof src === 'string' && src.startsWith('/images/')) {
+    return `https://raw.githubusercontent.com/Mr-Nobody003/GATE/main/public${src}`;
+  }
+  return src;
+}
+
 function SafeImage({ src, alt }) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = normalizeImageSrc(src);
 
   if (failed) {
     return (
       <a
-        href={src}
+        href={resolvedSrc}
         target="_blank"
         rel="noopener noreferrer"
         className="text-blue-600 dark:text-blue-400 underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 break-all"
       >
-        {alt || src}
+        {alt || resolvedSrc}
       </a>
     );
   }
@@ -1241,7 +1249,7 @@ function SafeImage({ src, alt }) {
   return (
     <span className="block my-3">
       <img
-        src={src}
+        src={resolvedSrc}
         alt={alt || 'Question diagram'}
         loading="lazy"
         onError={() => setFailed(true)}
