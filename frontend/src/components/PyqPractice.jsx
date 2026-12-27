@@ -96,6 +96,7 @@ export default function PyqPractice({ questions: initialQuestions, emptyMessage,
   const evaluateSubmission = async (answerPayload) => {
     if (!currentQ || submitting || isLocked) return;
     setSubmitError('');
+    setIsPaused(true);
     setSubmitting(true);
 
     try {
